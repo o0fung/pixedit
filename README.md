@@ -1,6 +1,6 @@
 # PixEdit
 
-PixEdit is a layered desktop image editor. Install it, then launch the window with `pix`.
+Layered desktop image editor.
 
 ```bash
 python -m venv .venv
@@ -10,23 +10,50 @@ pip install -e .
 pix
 ```
 
-`pix photo.png` opens a file. `python -m pixedit` is the same entry point. `pix --version` prints the version.
+| Command | Result |
+| --- | --- |
+| `pix` | Open the editor. The window starts empty. |
+| `pix photo.png` | Open that file. Dropping a file does the same. |
+| `python -m pixedit` | Same as `pix`. |
+| `pix --version` | Print the version. It also sits on the right of the status bar. |
+| `pix --check` | Build the window offscreen and exit. |
+| `pytest` | Run the tests. |
 
-The window opens on a start page. New, Open, or a dropped file starts a document. The version sits on the right of the status bar. Help → About PixEdit (the PixEdit menu on macOS) covers file types, Save versus Export, the output folder, plugins, and startup logs. Help → Keyboard shortcuts lists the keys. Each tool button shows its letter, such as Brush (B).
+Help → About PixEdit (the PixEdit menu on macOS) and Help → Keyboard shortcuts hold the longer notes. A tool button shows its letter, such as Brush (B).
+
+## Open and save
+
+| Action | Result |
+| --- | --- |
+| Open a still image | One page. PNG, JPEG, WebP, TIFF, BMP, or GIF. |
+| Open a multi-frame GIF, animated WebP, or TIFF | One page per frame, under one tag. |
+| Open a PDF | One page per sheet, at 72, 144, or 216 DPI. |
+| Save (`Ctrl+S`) | A `.pix` project. |
+| Export (`Ctrl+E`) | A flattened PNG, JPEG, WebP, TIFF, BMP, or GIF of the page on screen, or a PDF of every page. |
+| Export animated GIF | One frame per page. |
+
+Open, Place, Save, and Export start in `Documents/output/PixEdit`. File → Choose output folder… changes that folder.
 
 ## Editing
 
-Open PNG, JPEG, WebP, TIFF, BMP, GIF, and PDF. A still image is one page. Multi-frame GIF, animated WebP, and TIFF become one page per frame, under one tag. A PDF is one page per sheet, at 72, 144, or 216 DPI.
-
-Paint with the brush, eraser, fill, and shapes. Add text, grade color, crop, and mask (pixelate, blur, solid color, and the other Mask effects). Transform moves, scales, and rotates the selected layers. A selection keeps paint, fill, shapes, and filters inside it.
-
-A page is one canvas. A tag’s layers are drawn on every page that carries that tag, after the page’s own layers, so a header can be shared. The column on the right lists Pages and Tags. Shift-click selects a range of layers in one list.
-
-Save (`Ctrl+S`) writes a `.pix` project. Opening a PNG leaves that file unchanged. Export (`Ctrl+E`) writes a flattened PNG, JPEG, WebP, TIFF, BMP, or GIF of the page on screen, or a PDF of every page. File → Export animated GIF… writes the frames. Those dialogs start in Documents/output/PixEdit until File → Choose output folder… picks another folder.
+| Term | Meaning |
+| --- | --- |
+| Page | One canvas, listed under Pages. |
+| Tag | Layers drawn on every page that carries the tag, after that page's own layers. A shared header is a tag. |
+| Tools | Hand, Transform, Zoom, Select, brush, eraser, fill, shape, text, color, crop, mask. |
+| Selection | Keeps paint, fill, shapes, and filters inside it. Shift-click selects a range of layers in one page or one tag. |
 
 ## Plugins
 
-`register(api)` is the only hook. PixEdit loads the `pixedit.plugins` entry-point group, the shipped example when that entry point is absent, and every `*.py` file in `~/.pixedit/plugins/`. The example adds Filter → Vignette and the Marker tool (`pixedit/plugins/examples/basic.py`). Plugins → Reload plugins picks up a new file. Change the document through `session.commit(...)` so undo works. A plugin that fails to load is skipped.
+A plugin exposes `register(api)`.
+
+| Source | What loads |
+| --- | --- |
+| `pixedit.plugins` entry points | Installed plugins. |
+| `pixedit/plugins/examples/basic.py` | Shipped example, when that entry point is missing. Adds Filter → Vignette and Marker. |
+| `~/.pixedit/plugins/*.py` | Your plugins. |
+
+Plugins → Reload plugins picks up a new file. Call `session.commit(...)` so undo works.
 
 ```toml
 [project.entry-points."pixedit.plugins"]
@@ -35,15 +62,11 @@ my_plugin = "my_package.module:register"
 
 ## Code
 
-`pixedit/model.py` holds the document, separate from Qt. `pixedit/session/` applies undoable commands. `pixedit/composite.py` flattens layers, masks, and tags. Tools in `pixedit/tools/` and the window in `pixedit/ui/` call the session.
+| Path | Role |
+| --- | --- |
+| `pixedit/model.py` | The document, independent of Qt. |
+| `pixedit/session/` | Undoable edits. |
+| `pixedit/composite.py` | Flattens layers, masks, and tags. |
+| `pixedit/tools/`, `pixedit/ui/` | Tools and the window. They call the session. |
 
-## Tests
-
-```bash
-pytest
-pix --check
-```
-
-`pytest` covers compositing, layers, pages, tags, paint, and project files. `pix --check` builds the window offscreen and exits. `pix` needs a display (`DISPLAY` or `WAYLAND_DISPLAY` on Linux). Startup failures are written to `~/.pixedit/logs/` (`~/Library/Logs/pixedit` on macOS).
-
-Python 3.10 or newer. PyQt6, Pillow, numpy, pypdfium2, and pytest are listed in both `requirements.txt` and `pyproject.toml`. Change a dependency in both files.
+`pix` needs a display (`DISPLAY` or `WAYLAND_DISPLAY` on Linux). Startup logs go to `~/.pixedit/logs/` (`~/Library/Logs/pixedit` on macOS). Python 3.10 or newer. Dependencies are listed in both `requirements.txt` and `pyproject.toml`; change one in both files.
